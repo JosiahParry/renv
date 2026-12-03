@@ -2,9 +2,1744 @@
 
 ## renv (development version)
 
+- renv now uses the package cache when pak is enabled (the `pak.enabled`
+  configuration option).
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  installs the packages it finds in the cache from there, and asks pak
+  only for the rest; and the packages pak installs during
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md),
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  are added to the cache. Previously, the cache was not used when pak
+  was enabled. ([\#1846](https://github.com/rstudio/renv/issues/1846))
+
+- Fixed an issue where, on Windows with versions of R older than 4.4,
+  renv could misread the output of the programs it runs. Download
+  progress could go unreported and, with R older than 4.0, the output
+  shown for a failed package installation could be garbled.
+  ([\#2528](https://github.com/rstudio/renv/issues/2528))
+
+- Fixed an issue where
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  installed the newest version of a package in the package cellar, and
+  not the version that was requested, when the cellar held more than one
+  version. ([\#2513](https://github.com/rstudio/renv/issues/2513))
+
+- Fixed an issue where
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  did not find a package in the package cellar that was available there
+  only as a binary, or used an older source version of it.
+  ([\#2513](https://github.com/rstudio/renv/issues/2513))
+
+- `renv::install(exclude = <...>)` now also leaves out an excluded
+  package when it is an optional dependency of a package being
+  installed; for example, a package in `Suggests` with
+  `dependencies = "most"`. Previously, `exclude` applied only to the
+  packages requested for installation. A package required by a package
+  being installed is still installed.
+  ([\#1872](https://github.com/rstudio/renv/issues/1872))
+
+- renv no longer supports BiocInstaller, the package used to install
+  Bioconductor packages with R versions older than 3.5.0.
+  ([\#1492](https://github.com/rstudio/renv/issues/1492))
+
+- Fixed an issue where R failed to start with “evaluation nested too
+  deeply” when the renv autoloader was disabled and `R_PROFILE_USER`
+  named a profile that itself sources `renv/activate.R`, as the profile
+  pre-commit uses for R hooks does. With the autoloader disabled,
+  `renv/activate.R` now sources `~/.Rprofile` only when `R_PROFILE_USER`
+  is unset, since R has otherwise already read the profile it names.
+  ([\#2522](https://github.com/rstudio/renv/issues/2522))
+
+- renv now skips the startup synchronization check in non-interactive
+  sessions by default. Set `RENV_CONFIG_SYNCHRONIZED_CHECK=TRUE` to
+  enable it. ([\#2177](https://github.com/rstudio/renv/issues/2177))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now reports when the lockfile was generated with a different version
+  of R than the one in use, as
+  [`renv::load()`](https://rstudio.github.io/renv/dev/reference/load.md)
+  and
+  [`renv::status()`](https://rstudio.github.io/renv/dev/reference/status.md)
+  already did. The report is repeated when packages fail to install,
+  since this is a common cause of such failures.
+  ([\#2087](https://github.com/rstudio/renv/issues/2087))
+
+- [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  now finds newer versions of packages that were installed from the
+  package cellar. Previously, these packages were skipped, and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  had to be called to update them.
+  ([\#2204](https://github.com/rstudio/renv/issues/2204))
+
+- Fixed an issue where, with pak enabled, loading a project that uses
+  Bioconductor failed with “Subprocess is busy or cannot start” when
+  BiocManager was not yet installed, and left R processes running in the
+  background. renv no longer uses pak to install BiocManager.
+  ([\#1628](https://github.com/rstudio/renv/issues/1628))
+
+- Fixed an issue where
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  reported the packages suggested by installed packages as “required
+  packages \[that\] are not installed”, and checked the version
+  requirements those packages put on their suggested packages, in
+  projects where the `package.dependency.fields` setting includes
+  `Suggests`. ([\#2096](https://github.com/rstudio/renv/issues/2096))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  gains a `follow` argument. With `follow = TRUE`, renv also scans the
+  files that the scanned files read with
+  [`source()`](https://rdrr.io/r/base/source.html) or import as modules
+  with `box::use()`, and the files that those read in turn. This is
+  useful when scanning only some of a project’s files; for example, to
+  find the packages needed to render a single document.
+  ([\#2320](https://github.com/rstudio/renv/issues/2320))
+
+- [`renv::init()`](https://rstudio.github.io/renv/dev/reference/init.md)
+  now uses Posit Public Package Manager by default in Positron when the
+  session has the CRAN mirror Positron sets by default, as it already
+  does in RStudio. Other repositories set in Positron’s settings, and
+  any set with `options(repos = ...)`, are used as-is.
+  ([\#1963](https://github.com/rstudio/renv/issues/1963))
+
+- renv now stops querying <https://crandb.r-pkg.org> for the rest of the
+  R session, with a warning, once a request to it fails because the host
+  could not be reached or the request timed out. Previously, on networks
+  where those requests hang until they time out, renv waited for that
+  timeout once for each package it looked up, so
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  could appear to freeze. An error reported by crandb itself, as for a
+  package which is not on CRAN, does not have this effect. This relies
+  on the `curl` program, which renv uses for downloads by default when
+  it is installed.
+  ([\#2455](https://github.com/rstudio/renv/issues/2455))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now read the dependencies of a package that will be installed from the
+  cache from the cached copy, when the package’s version is no longer
+  the one offered by its repository. Previously, renv asked crandb for
+  them, or downloaded the package’s archived sources, before installing
+  the package from the cache.
+  ([\#2457](https://github.com/rstudio/renv/issues/2457))
+
+- [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  now gives a warning naming the packages that none of its sources could
+  describe, e.g. a package that is neither recorded in the lockfile nor
+  installed when `source = c("lockfile", "library")`. Previously, such a
+  package was reported in the same way as a package that declares no
+  system requirements.
+  ([\#2456](https://github.com/rstudio/renv/issues/2456))
+
+- The R processes renv starts to install packages, and to download them
+  in parallel, now do nothing until the R session that started them has
+  answered, and that session only listens to the processes it started.
+  If no install worker reaches the session within about ten seconds, as
+  happens when another program is using the port they were given, renv
+  now starts the workers again with another port, rather than failing
+  the install with “worker failed to start” after a minute.
+
+- The error from
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now says why each package could not be installed; for example, the
+  error reported by `R CMD INSTALL`, or the dependency that failed.
+  Previously, it gave a reason only for packages that could not be
+  found.
+
+- Fixed an issue on macOS and Windows where installing a package could
+  fail with “worker failed to start” after a minute’s wait, and
+  downloads could pause for 30 seconds. renv talks to the R processes it
+  starts over a port chosen at random, and could choose one that another
+  program was already listening on at `127.0.0.1`, such as a local proxy
+  or an IDE; those processes then connected to that program instead of
+  to renv.
+
+- Fixed an issue where a time limit set with
+  [`setTimeLimit()`](https://rdrr.io/r/base/setTimeLimit.html) could be
+  lost while renv waited for a lock held by another R session, so that
+  the wait went on past the limit.
+  ([\#2486](https://github.com/rstudio/renv/issues/2486))
+
+- Fixed an issue where a time limit set with
+  [`setTimeLimit()`](https://rdrr.io/r/base/setTimeLimit.html) could be
+  lost if it passed while renv was cleaning up after an operation
+  (restoring options, removing temporary files, releasing locks), with
+  that cleanup left unfinished. renv now finishes its cleanup before the
+  time limit’s error, or an interrupt, is acted on.
+  ([\#2497](https://github.com/rstudio/renv/issues/2497))
+
+- Fixed an issue where a long-running R session could keep using the
+  copy of an index entry it had in memory, e.g. the available packages
+  it had read earlier, after another R session had updated that entry.
+  ([\#2491](https://github.com/rstudio/renv/issues/2491))
+
+- renv no longer runs a watchdog: a separate R process that kept an R
+  session’s locks marked as in use, and removed them if the session
+  exited unexpectedly. On macOS and Linux, one usually ran beside each R
+  session using renv, even sessions that never installed a package. It
+  existed for locks held for longer than the `renv.lock.timeout` option
+  (60 seconds by default), and renv now holds its locks on the package
+  cache and on its indexes only briefly. Since renv 1.2.4, a lock also
+  records which process holds it, so sessions on the same machine can
+  tell a lock in use from an abandoned one. The `RENV_WATCHDOG_ENABLED`
+  environment variable is now ignored. If you use the `locking.enabled`
+  option for a project shared between machines, see the new section on
+  locks in
+  [`?renv::config`](https://rstudio.github.io/renv/dev/reference/config.md).
+  ([\#2139](https://github.com/rstudio/renv/issues/2139),
+  [\#2483](https://github.com/rstudio/renv/issues/2483))
+
+- renv no longer makes other R sessions wait on its indexes or on the
+  package cache while it queries package repositories, or while it
+  copies a package into a cache on another filesystem. The locks that
+  protect them were held for the whole of those operations; they are now
+  held only while the result is put in place. A session still waits for
+  another that is making the same repository queries, so that it can use
+  that session’s answer.
+
+- renv no longer waits forever for a lock left behind by an R session
+  that exited without releasing it, once another process has been given
+  that session’s process id; for example, after a reboot, or in a
+  container that was restarted. Since renv 1.2.4, a lock held by a
+  running process on the same machine was never treated as abandoned.
+  Such a lock is now treated as abandoned once it is an hour old (60
+  times the `renv.lock.timeout` option), and a lock that records the
+  waiting session’s own process id is given no extra time. While renv
+  installs packages (but not while pak does, with the `pak.enabled`
+  option), it keeps marking the locks it holds as in use, so that a long
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  doesn’t lose the project lock (the `locking.enabled` option). A
+  session that takes a lock from a process that is still running prints
+  a message saying so.
+  ([\#2479](https://github.com/rstudio/renv/issues/2479),
+  [\#2492](https://github.com/rstudio/renv/issues/2492))
+
+- Fixed an issue where two R sessions waiting on the same abandoned lock
+  could both take it over. One could remove the lock the other had just
+  created, so both went on as though they held it, and could write to
+  the package cache at the same time. Removing an abandoned lock is now
+  coordinated between sessions.
+  ([\#2482](https://github.com/rstudio/renv/issues/2482))
+
+- An R session whose lock was taken over by another session, because it
+  held the lock for longer than the timeout, no longer removes that
+  session’s lock when it is done.
+
+- A lock left behind by an R session that was killed can now be removed
+  by other users of the directory it is in; for example, a package cache
+  shared between users. Since renv 1.2.4, only the user who left the
+  lock could remove it, unless the watchdog had done so.
+
+- renv now says what it is waiting for once it has waited five seconds
+  for a lock: where the lock is, and which process took it. Previously,
+  it waited without printing anything.
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now skips empty package names, as in
+  [`library("")`](https://rdrr.io/r/base/library.html). Previously, one
+  such call stopped renv from reporting any of the dependencies in that
+  file, and an empty package name before `::` in an R Markdown or Quarto
+  YAML header was reported as a dependency. Similarly,
+  [`library(NA_character_)`](https://rdrr.io/r/base/library.html) no
+  longer records a package called `NA`.
+  ([\#2478](https://github.com/rstudio/renv/issues/2478))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now reads the package names given to
+  `targets::tar_option_set(packages = )` one at a time, and skips the
+  ones it can’t read without evaluating code. Previously, a list such as
+  `c("tibble", extra_pkgs)` was dropped entirely, and an empty name, as
+  in `c("", "tibble")`, stopped every dependency in that file from being
+  reported. ([\#2449](https://github.com/rstudio/renv/issues/2449))
+
+- [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  now reports its pre-install commands and its package install command
+  consistently. Previously, only the install command was prefixed with
+  `sudo`. Both are now prefixed with `sudo` (with shell snippets wrapped
+  in `sudo sh -c`), unless R is running as root, in which case neither
+  is. The same applies to the install command suggested when system
+  packages are missing.
+  ([\#2124](https://github.com/rstudio/renv/issues/2124))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now wait for the dependencies of packages linked from the cache before
+  installing the packages that depend on them. Previously, a package
+  depending on a cached package could be installed and load-tested
+  before that package’s own dependencies were installed, and the load
+  test failed (e.g. gridExtra, with gtable linked from the cache and a
+  newer rlang not installed yet: “there is no package called ‘rlang’”).
+
+- When a project uses Bioconductor and BiocManager is not yet installed,
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::load()`](https://rstudio.github.io/renv/dev/reference/load.md)
+  now install the version of BiocManager recorded in the lockfile, if
+  any, rather than looking up the latest version from the active package
+  repositories. This lets a restore succeed from the cache when the
+  repositories are unavailable.
+  ([\#1902](https://github.com/rstudio/renv/issues/1902))
+
+- Fixed several issues seen when the `renv.config.crandb.enabled` option
+  is set, where renv asked crandb whether a package was available from
+  the repositories in use. crandb is not restricted to those
+  repositories, so
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  could record a package with no recorded source as coming from a
+  repository which does not provide it, a `bioc::<version>/<package>`
+  remote could resolve to a CRAN release recorded as a Bioconductor
+  package, and
+  [`renv::upgrade()`](https://rstudio.github.io/renv/dev/reference/upgrade.md)
+  could try to install renv from repositories which do not have it
+  rather than from GitHub. These checks, and the choice of a `pak`
+  release stream, no longer use crandb.
+
+- When the `renv.config.crandb.enabled` option is set, renv no longer
+  lets crandb choose the version of a package which has been archived on
+  CRAN, unless the `renv.install.allowArchivedPackages` option is also
+  set. Looking up archived packages in a repository has been opt-in
+  since renv 1.1.4, but crandb reported the last release of such
+  packages regardless. A specific version of an archived package can
+  still be requested, as before.
+
+- Fixed an issue where
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  contacted <https://crandb.r-pkg.org> even when the
+  `renv.config.crandb.enabled` option was set to `FALSE`. On networks
+  where requests to crandb hang rather than fail (e.g. behind some
+  corporate proxies), each package whose recorded version was no longer
+  the repository’s current one then waited for a timeout, making the
+  restore appear to freeze. When the option is explicitly set to
+  `FALSE`, renv now reads the dependencies of such versions from the
+  repository’s archive instead.
+  ([\#2450](https://github.com/rstudio/renv/issues/2450))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  is now more careful when looking for inline R code in R Markdown,
+  Quarto and Sweave documents. Inline code is no longer looked for
+  within code chunks; Sweave (`.Rnw`) documents are searched for
+  `\Sexpr{}` rather than for Markdown-style `` `r ` `` inline code; and
+  inline code that fails to parse no longer hides the dependencies of
+  the other inline code in the same document.
+  ([\#2468](https://github.com/rstudio/renv/issues/2468))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now reads the strings passed to
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) the
+  way glue itself does when looking for the code within them. A `#` in
+  the literal text is no longer taken as the start of a comment, and
+  quoted text within an expression can now contain a `#` or a delimiter;
+  previously, dependencies used later in such strings were missed. In
+  addition, a `glue()` call whose `.open`, `.close` or `.comment`
+  argument is not a string no longer causes all of the dependencies in
+  that file to be dropped.
+  ([\#2471](https://github.com/rstudio/renv/issues/2471))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now reports an unexpected error encountered while scanning a file
+  together with the other problems it finds, alongside the name of that
+  file, and following the `errors` argument. Previously, such an error
+  was emitted as a warning that did not name the file.
+  ([\#2472](https://github.com/rstudio/renv/issues/2472))
+
+- [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  now warns when a requested package is already loaded at a different
+  version, as the loaded version stays in use. Previously, it told you
+  to restart R, which would discard the temporary library
+  [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  installs into, or said nothing at all if the requested version was
+  already installed or came from the cache.
+  ([\#1951](https://github.com/rstudio/renv/issues/1951))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now handles escaped delimiters that are adjacent to an expression in
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html)
+  strings, such as `glue("Hello {{{name}}}")` or
+  `glue("{{.strong {name}}}")`. Previously, renv treated the closing
+  `}}` of these as an escape, and reported a parse error for the code
+  inside the expression.
+  ([\#1891](https://github.com/rstudio/renv/issues/1891))
+
+- [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  no longer fail when pak is enabled and the project has a `DESCRIPTION`
+  file without a `Package` field, as is common when `DESCRIPTION` is
+  only used to declare explicit dependencies.
+  ([\#1692](https://github.com/rstudio/renv/issues/1692))
+
+- renv no longer rewrites Posit Package Manager Linux binary repository
+  URLs of the form `<repo>/<snapshot>/bin/linux/<platform>/<R version>`
+  into invalid `__linux__` URLs, which made it impossible to query
+  available packages. Packages found in such a repository are also
+  downloaded from it, rather than from the source repository it belongs
+  to. As with `__linux__` URLs, renv records the corresponding source
+  repository URL in the lockfile, and uses it when installing packages
+  with `type = "source"`.
+  ([\#2188](https://github.com/rstudio/renv/issues/2188))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  no longer mistakes the opening of a code fence in an R Markdown or
+  Quarto document for the start of inline R code. Previously, a fence
+  written as ```` ```r ```` (with trailing whitespace) could make renv
+  treat the contents of the code block as R code, which could report
+  spurious parse errors, for example for a Quarto shortcode shown in a
+  code block. ([\#1856](https://github.com/rstudio/renv/issues/1856))
+
+- [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  now keeps recording a virtualenv by name when it lives in the
+  virtualenv home (`WORKON_HOME`, or `~/.virtualenvs` by default).
+  Before, it replaced the name with an absolute path when that location
+  was spelled differently from the path of the environment in use, for
+  example with `~` or a trailing slash, which made the lockfile specific
+  to one machine.
+  ([\#2137](https://github.com/rstudio/renv/issues/2137))
+
+- Setting `renv.config.dependencies.limit` (or
+  `RENV_CONFIG_DEPENDENCIES_LIMIT`) to `Inf` now works as documented.
+  Previously, renv warned that `Inf` is not an integer and fell back to
+  the default limit of 1000.
+  ([\#1657](https://github.com/rstudio/renv/issues/1657))
+
+- `renv::restore(retry = TRUE)` (and the interactive retry prompt) now
+  retries only the packages that failed to install at the latest
+  available version. Previously, packages that were never attempted
+  because one of their dependencies failed were also retried at the
+  latest available version, rather than the version recorded in the
+  lockfile. ([\#2452](https://github.com/rstudio/renv/issues/2452))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  is now stricter when extracting chunk options from R Markdown, Quarto
+  and Sweave documents, and package names from
+  `targets::tar_option_set(packages = )`. A chunk option such as
+  `eval = knitr::is_html_output()` now falls back to its default, so the
+  chunk is scanned for dependencies; previously, the chunk was skipped,
+  as
+  [`knitr::is_html_output()`](https://rdrr.io/pkg/knitr/man/output_type.html)
+  returns `FALSE` outside of a knit.
+  ([\#2448](https://github.com/rstudio/renv/issues/2448))
+
+- renv now excludes a `golem` application’s own package from the
+  lockfile, as it does for other package projects. Previously, renv
+  included it by default, so deploying a `golem` application with
+  `rsconnect` warned that the package was not installed, or failed if it
+  had been installed from local sources. Projects that need the package
+  itself in the lockfile can set
+  `Config/renv/snapshot/include-self: TRUE` in their `DESCRIPTION` file.
+  ([\#2444](https://github.com/rstudio/renv/issues/2444))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  is now substantially faster. Each call in a document is only checked
+  by the discovery methods that handle the function it calls, rather
+  than by every method, and errors caught during discovery (e.g. from
+  files that fail to parse) no longer format a traceback that is never
+  shown. On a project containing the sources of several large packages,
+  discovery runs about four times faster.
+
+- Fixed an issue where renv’s R implementation of dependency discovery,
+  used on Windows and when renv’s compiled extensions are unavailable,
+  missed packages used in the default values of function arguments, as
+  in `function(open = rlang::is_interactive())`.
+
+- Fixed a memory leak in renv’s internal exit-handler bookkeeping: renv
+  created a new R symbol, which is never freed, for almost every
+  function call that registered a cleanup action. These accumulated over
+  long-running sessions (about 8,000 per
+  [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  call on a large project), slowing garbage collection. Registering a
+  cleanup action is also about five times cheaper.
+
+- Fixed an issue where binary packages served from the URLs of a source
+  repository – as Posit Package Manager does on Linux – were downloaded
+  to the same path as the sources for that package version, where a
+  binary built for one platform or version of R could also be picked up
+  by another. renv now stores each downloaded package archive according
+  to the type of package it contains.
+  ([\#2427](https://github.com/rstudio/renv/issues/2427))
+
+- When looking up the dependencies of a package version that is no
+  longer available from the configured repositories, renv now reads them
+  from the package’s crandb version history, which is cached for the
+  session and shared with
+  [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md),
+  rather than requesting each version from crandb separately.
+  ([\#2287](https://github.com/rstudio/renv/issues/2287))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  no longer abandon source builds that take longer than an hour with the
+  error `worker process timed out`. Previously, a single one-hour budget
+  applied to the whole install, so slow builds (e.g. `duckdb` on a
+  single-core machine) were killed partway through. There is now no
+  limit by default; the new `install.timeout` configuration setting
+  bounds how long each individual package may take, and a package that
+  exceeds it fails on its own, with its worker process terminated, while
+  the rest of the install continues.
+  ([\#2437](https://github.com/rstudio/renv/issues/2437))
+
+- renv’s compiled extensions are now resolved once when the package is
+  loaded, and called via their native symbols, rather than being looked
+  up by name on every
+  [`.Call()`](https://rdrr.io/r/base/CallExternal.html). This modestly
+  speeds up dependency discovery, which calls into the extensions for
+  each expression scanned.
+
+- Fixed
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  failing with errors like “package ‘utils.1’ is not available” when a
+  package version that is no longer available from the configured
+  repositories lists the same dependency twice. crandb, which renv
+  consults for the dependencies of such versions, renames repeated
+  dependencies (e.g. `utils` becomes `utils.1`); renv now ignores those
+  crandb records and reads the package’s DESCRIPTION from the repository
+  archive instead.
+  [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  no longer reports such renamed packages as dependencies either.
+  ([\#2432](https://github.com/rstudio/renv/issues/2432))
+
+- Fixed a test failure on platforms using musl libc (e.g. Alpine Linux),
+  whose [`iconv()`](https://rdrr.io/r/base/iconv.html) cannot convert
+  text to GBK. ([\#2434](https://github.com/rstudio/renv/issues/2434))
+
+- Parse errors and other problems found while scanning a file for
+  dependencies are now reported by every scan in a session, not just the
+  first. Previously, the quiet dependency scan run when a project is
+  loaded cached each file’s result without its problems, so later calls
+  to
+  [`renv::status()`](https://rstudio.github.io/renv/dev/reference/status.md),
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md),
+  and
+  [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  reported the project as out-of-sync without explaining why.
+  ([\#2430](https://github.com/rstudio/renv/issues/2430))
+
+- renv now rejects downloaded archives which cannot be read, as was
+  always intended. Previously, the check was skipped because the
+  temporary download file had no extension, and even when it ran, a
+  failure reported by the system `tar` was ignored, so only R’s internal
+  tar (used on Windows) could reject a corrupt download.
+  ([\#2429](https://github.com/rstudio/renv/issues/2429))
+
+- renv now detects whether a package archive is a tarball or a ZIP file
+  from its contents, falling back to the file extension only when the
+  contents are not recognized. Previously, renv trusted the extension
+  alone, so a ZIP binary served under a `.tar.xz` name (or any archive
+  served under an extension renv did not know) failed to extract even
+  though R could unpack it.
+  ([\#2424](https://github.com/rstudio/renv/issues/2424))
+
+- Package archives downloaded from a repository now keep the extension
+  of the file the repository advertises in the `File` field of its
+  `PACKAGES` index, rather than the extension implied by the package
+  type of the current build of R; copies of cellar archives are named
+  likewise. Repositories serving custom binary types (for example,
+  `.tar.xz` binaries) therefore no longer have their archives stored
+  with a `.tgz` or `.zip` extension.
+  ([\#2423](https://github.com/rstudio/renv/issues/2423))
+
+- [`renv::diagnostics()`](https://rstudio.github.io/renv/dev/reference/diagnostics.md)
+  now reports which `tar` renv uses to extract archives and install
+  packages, and which one R’s
+  [`untar()`](https://rdrr.io/r/utils/untar.html) uses by default. On
+  Windows, it notes when `TAR` selects a tar other than the system tar,
+  as some builds (e.g. from Git for Windows) do not accept Windows-style
+  paths. ([\#2418](https://github.com/rstudio/renv/issues/2418))
+
+- renv no longer sets the `TAR` environment variable to `internal` for
+  the whole R session when loaded on Windows. Doing so changed how R
+  itself unpacks packages:
+  [`install.packages()`](https://rdrr.io/r/utils/install.packages.html)
+  could no longer install binary packages that R unpacks with
+  [`untar()`](https://rdrr.io/r/utils/untar.html), such as the ZIP
+  binaries r-universe serves for Windows on ARM64. renv’s own
+  [`untar()`](https://rdrr.io/r/utils/untar.html) calls still prefer R’s
+  internal tar on Windows when `TAR` is unset.
+  ([\#2418](https://github.com/rstudio/renv/issues/2418))
+
+- Fixed binary package handling on Windows builds of R with a custom
+  binary package type, such as R for Windows on ARM64
+  (`windows.binary.clang-aarch64`). renv assumed such binaries were
+  `.tar.xz` archives named with a build designation, as R produces on
+  other platforms, but `R CMD INSTALL --build` always writes
+  `<package>_<version>.zip` on Windows, and repositories such as
+  r-universe serve `.zip` binaries. renv now downloads, installs, and
+  finds such binaries in the cellar correctly.
+  ([\#2418](https://github.com/rstudio/renv/issues/2418))
+
+- Binary packages are now unpacked and installed in parallel on R \>=
+  4.0, including Windows ZIP binaries. Binary installs are handled by a
+  pool of up to `install.jobs` persistent worker processes, separate
+  from source builds, and respect dependency ordering. Those workers
+  also load-test the packages they install, so that check no longer runs
+  one package at a time. Archives are extracted beneath the library they
+  are installed into (the staging library, by default); on Windows,
+  where R cannot write paths longer than `MAX_PATH`, a project at a very
+  long path may need to be moved or have `RENV_PATHS_LIBRARY_STAGING`
+  set to a shorter location.
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  no longer install optional packages just because they appear in a
+  dependency’s `Remotes` field. Remotes still supply sources for
+  required dependencies and explicitly requested `Suggests`
+  ([\#2415](https://github.com/rstudio/renv/issues/2415)).
+
+- The generated `renv/activate.R` script no longer contains trailing
+  whitespace, so tools like pre-commit’s `trailing-whitespace` hook no
+  longer modify it.
+  ([\#2411](https://github.com/rstudio/renv/issues/2411))
+
+- Fixed an issue where
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  would build a package from its archived sources when the requested
+  version was no longer available from the configured repositories, even
+  when P3M provided a binary for that version. The dependency graph now
+  consults P3M before falling back to the archive, as it did before the
+  graph-based installer (renv 1.2.0).
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now report, before installing anything, which of the requested
+  packages are not available as binaries and so will be compiled from
+  source. On Windows, when no Rtools installation is found, the report
+  also names the version of Rtools required. Previously, such installs
+  failed only after reaching the first package needing compilation.
+
+- On Windows,
+  [`renv::equip()`](https://rstudio.github.io/renv/dev/reference/equip.md)
+  now downloads and runs the installer for the version of Rtools
+  matching the running version of R, when no Rtools installation is
+  found. The external libraries previously installed by
+  [`equip()`](https://rstudio.github.io/renv/dev/reference/equip.md) are
+  now only installed for R (\< 4.0.0), as newer versions of Rtools
+  bundle them.
+
+- [`renv::diagnostics()`](https://rstudio.github.io/renv/dev/reference/diagnostics.md)
+  now reports a description of the platform R is running on: the R
+  version and platform, the operating system (and Linux distribution),
+  the BLAS and LAPACK libraries in use, the versions of the external
+  software R was built against, the collation locale, the Rtools
+  installation (on Windows), the versions of pandoc, Quarto, Java and
+  TeX found on the system, and the installed versions of the system
+  packages required by the packages in the lockfile (on Linux).
+
+- renv now recognizes the custom binary package types introduced with R
+  4.6.0 (of the form `<system>.binary.<build>`), along with binary
+  packages distributed as `.tar.bz2`, `.tar.xz`, `.tar.zst` and
+  `.tar.zstd` archives and the `<package>_<version>_R_<build>` file
+  names produced by `R CMD INSTALL --build` for such builds of R. Such
+  archives are now accepted as local sources and in the cellar.
+
+## renv 1.3.1
+
+CRAN release: 2026-10-06
+
+- [`renv::hydrate()`](https://rstudio.github.io/renv/dev/reference/hydrate.md)
+  no longer reports packages that are already installed in the project
+  library as “not available locally”, nor re-installs them, when those
+  packages are not found in the user or site libraries.
+  ([\#2172](https://github.com/rstudio/renv/issues/2172))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now install repository archives of packages whose lockfile record
+  includes a `RemoteSubdir` field (for example, packages originally
+  built from a sub-directory of a GitHub repository and then published
+  to a custom repository). Previously, renv failed to find the
+  `DESCRIPTION` file within such archives and fell back to cloning the
+  package’s git repository instead.
+  ([\#1703](https://github.com/rstudio/renv/issues/1703))
+
+- renv now writes the `GithubSubdir` field, alongside the other
+  `Github*` compatibility fields, when installing a package from a
+  sub-directory of a GitHub repository.
+  ([\#2165](https://github.com/rstudio/renv/issues/2165))
+
+- [`renv::lockfile_validate()`](https://rstudio.github.io/renv/dev/reference/lockfile_validate.md)
+  now reports a clear error when the `jsonvalidate` package is not
+  installed. ([\#2184](https://github.com/rstudio/renv/issues/2184))
+
+- renv now warns when a retrieved package is not the one that was
+  requested, for example because a download cache entry or a repository
+  served a tarball for a different package. Previously, renv silently
+  installed whatever package it had retrieved.
+  ([\#2322](https://github.com/rstudio/renv/issues/2322))
+
+- Concurrent restores sharing a package cache no longer fail with errors
+  like `dependency 'rlang' is not available` when they build the same
+  package at the same time. Previously, the restore that finished last
+  replaced the cache entry that the other restore’s library already
+  linked to, which briefly left that link dangling. renv now links a
+  duplicate build to the existing cache entry instead, unless that
+  package was requested to be rebuilt.
+  ([\#2400](https://github.com/rstudio/renv/issues/2400))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now check the cache again just before building each package, and
+  install from the cache if a matching entry has appeared since the
+  up-front check. Concurrent restores sharing a cache thus converge on
+  the first build of each package rather than all building every package
+  that was missing from the cache when they started.
+  ([\#2403](https://github.com/rstudio/renv/issues/2403))
+
+- New cache entries now appear atomically when the cache lives on a
+  different filesystem than the project library (for example, a cache on
+  a mounted volume in CI). Previously, renv moved packages into such a
+  cache with `mv`, which copies the package into its final location
+  piece by piece; a concurrent restore could observe the
+  partially-copied entry and link its library to it. renv now copies the
+  package into a temporary directory alongside its final location and
+  renames it into place.
+  ([\#2402](https://github.com/rstudio/renv/issues/2402))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  no longer leave `.renv-backup-*` directories behind in the library
+  when staged installs are disabled (via the
+  `renv.config.install.staged` option) and more packages are ready to be
+  built than can be built at once. Previously, renv could lose track of
+  the backup of an existing installation while its package waited to be
+  built, so that the backup was neither removed after a successful
+  install, nor restored after a failed one.
+  ([\#2407](https://github.com/rstudio/renv/issues/2407))
+
+- A vendored copy of renv (created with `renv:::vendor()`) now bundles
+  the files it reads at runtime, so that system requirements checks, git
+  credential helpers, and discovery of
+  [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  calls work when renv itself is not installed. Previously these looked
+  the files up in an installed copy of renv.
+  ([\#2397](https://github.com/rstudio/renv/issues/2397))
+
+- [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  now reports the system requirements of the recursive dependencies of
+  the requested packages as well. Previously, only the requested
+  packages themselves were considered, so that (for example)
+  `renv::sysreqs("ragg")` did not report the system libraries required
+  by `systemfonts` and `textshaping`, even though `ragg` cannot be
+  installed without them. Use `recursive = FALSE` to restore the old
+  behavior. ([\#2352](https://github.com/rstudio/renv/issues/2352))
+
+- [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  now reports on the packages recorded in the project lockfile by
+  default, together with the packages used in the project. This is the
+  same set of packages that
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  would install, so the system requirements for a project can be
+  computed from `renv.lock` alone – for example, when authoring a
+  Dockerfile, before any R packages have been installed.
+  ([\#2352](https://github.com/rstudio/renv/issues/2352))
+
+- [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  gains a `source` argument, controlling which version of each package
+  is used when computing system requirements. System requirements (and
+  package dependencies) are specific to a particular version of a
+  package, so the versions used matter. For each package, the requested
+  sources are tried in order: `"lockfile"` uses the version recorded in
+  the project lockfile, `"library"` uses the installed version of the
+  package, and `"crandb"` queries <https://crandb.r-pkg.org> for the
+  latest version available from the active package repositories. The
+  default consults all three, in that order. Previously, the latest CRAN
+  release of each package was always used. The `local` argument is
+  superseded by `source = "library"`. See
+  [`?renv::sysreqs`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  for more details.
+  ([\#2352](https://github.com/rstudio/renv/issues/2352))
+
+- When pak integration is enabled (via the `renv.config.pak.enabled`
+  option) and `pak` is itself recorded in the lockfile,
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now installs and uses the recorded version of `pak`, rather than the
+  latest version available from the pak repositories. Other functions
+  use the recorded version when `pak` needs to be installed, and
+  otherwise leave the installed version of `pak` alone. Lockfile records
+  for versions of `pak` older than the minimum version supported by renv
+  are ignored, and renv falls back to the previous behavior if the
+  recorded version cannot be installed.
+  ([\#2169](https://github.com/rstudio/renv/issues/2169))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now signals an error when a requested package fails to install, even
+  if an older version of that package remains installed. Previously, a
+  failed upgrade, or a transactional install that was rolled back, could
+  return without an error.
+  ([\#2384](https://github.com/rstudio/renv/issues/2384))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now installs the versions recorded in the lockfile even when another
+  package declares one of those dependencies in the `Remotes:` field of
+  its DESCRIPTION. Previously, the `Remotes:` entry took precedence, so
+  restore could install (or record) the remote’s latest commit instead,
+  and then report that the dependency tree was repaired. Similarly,
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now prefers the project’s own `Remotes:` entries, and exact version
+  requirements such as `bread (== 1.0.0)`, over another package’s
+  `Remotes:` entry for the same package. This was a regression in renv
+  1.2.0. The project’s `Remotes:` entries now also apply to packages
+  that are only indirect dependencies.
+  ([\#2395](https://github.com/rstudio/renv/issues/2395))
+
+- When another package’s `Remotes:` entry supplies a dependency,
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now install that dependency from the remote. Previously, a dependency
+  from a git remote could be installed from the package repositories (or
+  the lockfile) instead, while being recorded as coming from the remote.
+  Relatedly, when another package requires a newer version of a package
+  from a git remote (or another non-repository source), renv no longer
+  reports that package at the latest repository version while installing
+  the recorded one; the unsatisfied requirement is reported instead.
+  This was a regression in renv 1.2.0.
+  ([\#2395](https://github.com/rstudio/renv/issues/2395))
+
+## renv 1.3.0
+
+CRAN release: 2026-09-29
+
+- renv now quotes the URL, ref, and commit of a git record when passing
+  them to `git`, and rejects records whose values `git` could read as an
+  option (for example, a ref of `--upload-pack=<command>`) or as a
+  request to run a transport helper. Previously, a crafted lockfile
+  record or `git::` remote could have these values run as shell
+  commands. ([\#2389](https://github.com/rstudio/renv/issues/2389))
+
+- Fixed an error when detecting the Posit Package Manager platform on an
+  Enterprise Linux distribution whose `/etc/os-release` declares an
+  empty `VERSION_ID`; renv now falls back to the untransformed
+  repository URL.
+  ([\#2386](https://github.com/rstudio/renv/issues/2386))
+
+- A trailing YAML comment on the `engine:` field of a Quarto document’s
+  header (for example, `engine: knitr # comment`) no longer prevents
+  renv from inferring that the document is bound to knitr.
+  ([\#2386](https://github.com/rstudio/renv/issues/2386))
+
+- `renv::restore(retry = TRUE)` (and the interactive retry prompt) now
+  keeps the packages which installed successfully in the first pass when
+  the restore is transactional. Previously, the transactional rollback
+  of the first pass discarded those packages, but the retry only
+  re-installed the packages which had failed, leaving the library
+  incomplete. A transactional rollback is now also reported as such,
+  rather than as a successful installation, and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  no longer lists rolled-back packages among the packages which failed
+  to install. ([\#2380](https://github.com/rstudio/renv/issues/2380))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  once again ignores lockfile records for packages built for a different
+  operating system (for example, a Windows-only package in a lockfile
+  restored on Linux), rather than reporting them as failed installs.
+  With a transactional restore, such a failure previously rolled back
+  the entire restore.
+  ([\#2380](https://github.com/rstudio/renv/issues/2380))
+
+- [`renv::hydrate()`](https://rstudio.github.io/renv/dev/reference/hydrate.md)
+  (and so
+  [`renv::init()`](https://rstudio.github.io/renv/dev/reference/init.md))
+  now installs packages non-transactionally, so a package that cannot be
+  installed no longer causes the other packages being hydrated to be
+  rolled back. ([\#2380](https://github.com/rstudio/renv/issues/2380))
+
+- On Windows,
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  no longer let profiles named by `R_PROFILE` or `R_PROFILE_USER` be
+  sourced by the `R CMD INSTALL` processes they launch. Before R 4.3.0,
+  `R CMD` did not honor `--vanilla` for those processes, so a profile
+  which reset [`.libPaths()`](https://rdrr.io/r/base/libPaths.html) (as
+  callr’s does, e.g. when renv is run under rcmdcheck) could hide
+  already-installed dependencies from the installer, causing installs to
+  fail with “dependency is not available”.
+  ([\#2380](https://github.com/rstudio/renv/issues/2380))
+
+- On Windows, the output reported for a failed package installation now
+  includes what `R CMD INSTALL` wrote to stderr, which is where it
+  reports the reason for the failure (for example, “dependency ‘x’ is
+  not available”). Previously, only stdout was captured, so such
+  failures were reported with no output at all.
+  ([\#2385](https://github.com/rstudio/renv/issues/2385))
+
+- `HEAD` requests made with the `wget` download method now work. The
+  request omitted the URL, and relied on shell redirection to capture
+  the response headers, which was ignored on Windows; the headers wget
+  reports are also now parsed correctly.
+  ([\#2385](https://github.com/rstudio/renv/issues/2385))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now records the commit (`RemoteSha`) that a package was installed from
+  when using the `git::` remote pathway, so that
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  pins that package to the installed commit, and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  retrieves that same commit rather than whatever the recorded ref
+  points at when the project is restored (including when pak is
+  enabled). Restoring a git package from a lockfile written by an older
+  version of renv, which has no `RemoteSha`, likewise records the commit
+  that was installed, so the next
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  pins it; until then, the installed package is treated as satisfying
+  the lockfile’s record, rather than being reported as a change. If a
+  git server refuses to serve a pinned commit directly, renv now fetches
+  the recent history of the recorded ref instead (deepening it as
+  needed), and checks out the commit from there. In addition,
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md),
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md),
+  [`renv::hydrate()`](https://rstudio.github.io/renv/dev/reference/hydrate.md),
+  [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md),
+  and
+  [`renv::record()`](https://rstudio.github.io/renv/dev/reference/record.md)
+  now clone a given commit at most once, rather than up to three times,
+  and remove those clones once they complete.
+  ([\#2378](https://github.com/rstudio/renv/issues/2378))
+
+- With pak enabled, installing a package from a sub-directory of a git
+  repository now reports that pak does not support this, rather than
+  asking pak to install from the repository’s root.
+  ([\#2378](https://github.com/rstudio/renv/issues/2378))
+
+- [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  now checks for updates to packages that renv installed from `git::`
+  remotes; previously, these packages were skipped. For git packages, it
+  also now resolves a ref to the commit that git itself would fetch,
+  rather than to any ref whose name ends with it (e.g. `feature/main`
+  for `main`), and reports refs that no longer exist as errors. Packages
+  installed from an annotated tag by remotes are no longer reported as
+  out of date, and git packages with no recorded commit are only
+  reported as out of date if a newer version is available.
+  ([\#2378](https://github.com/rstudio/renv/issues/2378))
+
+- Version constraints declared in the project’s `DESCRIPTION` file (for
+  example, `Imports: dplyr (>= 1.1.0)`) are now honored by
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and validated by
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md).
+  Previously, these constraints were only used when they pinned an exact
+  version with `==`; other constraints were silently ignored, so an
+  installed dependency could be older than the version the project
+  declared it required. Versions pinned by the lockfile during
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md),
+  or requested explicitly via `pkg@version`, or declared in the
+  project’s `Remotes` field, are never overridden by these constraints;
+  renv reports the unmet constraint instead. When renv retrieves
+  packages one at a time (for example, in
+  [`renv::upgrade()`](https://rstudio.github.io/renv/dev/reference/upgrade.md)),
+  it also now reports whenever it replaces a package version that didn’t
+  satisfy the constraints of other packages, rather than only when that
+  package was explicitly requested. `!=` constraints are now parsed as
+  well. ([\#2377](https://github.com/rstudio/renv/issues/2377))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now follows Quarto’s engine-binding rules when inferring dependencies
+  for `.qmd` documents. Documents bound to the knitr engine, whether via
+  R chunks, an explicit `engine: knitr` declaration, or `knitr:` options
+  in the YAML header, infer a dependency on `rmarkdown`, and
+  additionally on `reticulate` when they contain Python chunks.
+  Documents bound to another engine (for example, `engine: jupyter`) no
+  longer infer a dependency on `rmarkdown`.
+  ([\#2174](https://github.com/rstudio/renv/issues/2174))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now resolves the dependencies of a package installed from r-universe
+  using the git commit recorded in the lockfile (via the `RemoteUrl` and
+  `RemoteSha` fields) when the recorded version is no longer available
+  from the repository. Previously, the dependencies of the latest
+  version were used instead, which could cause packages to be installed
+  in the wrong order or force other locked packages to be upgraded.
+  ([\#2370](https://github.com/rstudio/renv/issues/2370))
+
+- renv now falls back to its R implementations, with a warning, if its
+  compiled extensions exist but cannot be loaded. For example, when a
+  binary package accidentally ships a shared library built for a
+  different architecture. (eddelbuettel/r2u#162)
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  can now restore Bioconductor packages whose recorded version is no
+  longer available from the Bioconductor repositories. This is most
+  often seen with the devel branch of Bioconductor, which does not
+  archive superseded package versions. In such cases, renv now retrieves
+  the package sources from the git commit recorded in the lockfile (via
+  the `git_url` and `git_last_commit` fields), and installs the package
+  from those. ([\#2370](https://github.com/rstudio/renv/issues/2370))
+
+- Staged package installations now use the project library root by
+  default. This allows projects on network drives to retain cache
+  junctions on Windows when their libraries and cache are stored
+  locally. Installs into a different library stage within that library,
+  and `RENV_PATHS_LIBRARY_STAGING` continues to override the staging
+  location. ([\#2368](https://github.com/rstudio/renv/issues/2368))
+
+- The large-file-count warning during
+  [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now accounts for whether an `.renvignore` file already exists, and
+  suggests modifying it instead of creating one.
+  ([\#2193](https://github.com/rstudio/renv/issues/2193),
+  [@jkylearmstrong](https://github.com/jkylearmstrong))
+
+- When bootstrapping renv from GitHub, errors while extracting the
+  commit SHA from the downloaded archive are now reported without
+  aborting the bootstrap process. Installation is attempted without
+  adding GitHub metadata.
+  ([\#2366](https://github.com/rstudio/renv/issues/2366),
+  [@jkylearmstrong](https://github.com/jkylearmstrong))
+
+- [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  no longer tries to fork the R session when checking packages installed
+  from non-CRAN remotes within Positron, whose R kernel forbids forking.
+  Such checks now run sequentially there, as they already do on Windows.
+  ([\#2364](https://github.com/rstudio/renv/issues/2364))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  no longer emits encoding warnings when checking R script headers
+  containing non-ASCII text in a different encoding from the current
+  locale. This also avoids failures when warnings are treated as errors.
+  ([\#2362](https://github.com/rstudio/renv/issues/2362))
+
+- Fixed an issue where renv computed the wrong Posit Package Manager
+  binary URL on some Enterprise Linux distributions. CentOS Stream 9 and
+  10 were mapped to the non-existent `centos9` and `centos1` platforms
+  rather than `rhel9` and `rhel10`, and Rocky Linux 10 and AlmaLinux 10
+  were mapped to `rhel1` rather than `rhel10`, causing package downloads
+  to fail with 404 errors.
+  ([\#2354](https://github.com/rstudio/renv/issues/2354))
+
+- Fixed an issue where renv would busy-wait, consuming an entire CPU
+  core, while waiting to acquire a lock. The retry loop’s backoff had
+  become unreachable, so renv retried as fast as it could rather than at
+  the intended 0.2s interval. In addition, when the lock path was not
+  writable at all (for example, under an OS sandbox denying writes
+  outside the project), the loop had no terminating condition and renv
+  would hang indefinitely – silently, and uninterruptibly when reached
+  via `renv/activate.R` during startup. renv now backs off between
+  attempts, and reports an error (including the reason reported by the
+  operating system) when the lock path cannot be written.
+  ([\#2358](https://github.com/rstudio/renv/issues/2358))
+
+- Fixed an issue where, with the `renv.install.allowArchivedPackages`
+  option enabled, a package available only from a repository’s archive
+  would resolve to nothing at all. The archive was queried, but the
+  result was then discarded: the lookup only ever returned the
+  repository or crandb candidate. Archived candidates are now used when
+  neither of those can supply the package. Records resolved this way
+  also carry the URL of the repository’s archive, so they can be
+  downloaded in the same parallel batch as everything else, and they
+  retain their repository even when `getOption("repos")` is unnamed.
+  Their archived `DESCRIPTION` is read before dependency resolution, so
+  strong dependencies are not omitted, and binary-only requests continue
+  to reject these source-only candidates.
+  ([\#2356](https://github.com/rstudio/renv/issues/2356))
+
+- The available-package lookup now stops at the first source that can
+  supply the package, rather than querying every source and discarding
+  the extra answers. Repositories still take precedence over P3M,
+  crandb, and the archive, so renv no longer makes fallback requests
+  whose results it cannot use.
+  ([\#2357](https://github.com/rstudio/renv/issues/2357))
+
+- On Windows and macOS, the available-package lookup once again consults
+  the P3M historical-binary database when configured repositories have
+  no candidate. P3M binaries are preferred over crandb version hints and
+  enabled repository archives, while source-only requests do not consult
+  P3M. Missing records for newer R or platform versions are treated as
+  an ordinary miss while the database catches up.
+  ([\#2360](https://github.com/rstudio/renv/issues/2360))
+
+- Fixed an issue where
+  [`renv::sysreqs()`](https://rstudio.github.io/renv/dev/reference/sysreqs.md)
+  (and the system requirement checks performed during install and
+  restore) would only report the first system package required by an R
+  package. When a package’s `SystemRequirements` field declared multiple
+  system libraries – for example, `ragg` declares freetype2, libpng,
+  libtiff, libjpeg, and libwebp – only the first matching system
+  dependency was reported. All matching dependencies are now reported.
+  ([\#2352](https://github.com/rstudio/renv/issues/2352))
+
+- Fixed an issue where, if one or more repositories could not be queried
+  for available packages, the partial result would be cached and served
+  for up to an hour – renv would behave as though the failed
+  repositories held no packages at all, without reporting why. Partial
+  results are no longer cached, so failed repositories are re-queried
+  (and failures re-reported) on subsequent calls. Similarly, failed
+  archive queries (used when the `renv.install.allowArchivedPackages`
+  option is enabled) are no longer cached, as the failure may be
+  transient; such queries are still only attempted once per operation.
+  ([\#2350](https://github.com/rstudio/renv/issues/2350))
+
+- When the `renv.config.crandb.enabled` option is set, renv now prefers
+  the record from the active repositories whenever those repositories
+  can supply the package, rather than taking whichever of the two
+  reports the newer version. crandb is not restricted to the active
+  repositories, so it could name a version they don’t carry – for
+  example, when they’re pinned to a dated snapshot such as
+  `https://p3m.dev/cran/2025-03-28`. renv now consults crandb only when
+  the active repositories have no candidate at all, which is the case it
+  was added to handle: finding a version compatible with an older
+  version of R. ([\#2345](https://github.com/rstudio/renv/issues/2345))
+
+- Fixed an issue where renv would warn that a package “was loaded before
+  renv activated this project” when no such thing had happened. Projects
+  using Bioconductor were affected on every startup, as renv loads
+  `BiocManager` itself when resolving Bioconductor repositories. The
+  check also mistook packages linked into the project library from the
+  renv cache for packages loaded from outside the library paths.
+  ([\#2344](https://github.com/rstudio/renv/issues/2344))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  no longer build a package from source when a binary of the requested
+  version is available, in cases where the active repositories are
+  pinned to a dated snapshot (for example, a Posit Package Manager URL
+  like `https://p3m.dev/cran/2025-03-28`) and the
+  `renv.config.crandb.enabled` option is set. renv consulted crandb to
+  find the newest version of the package, but because crandb is not
+  restricted to the configured repositories, it could report a version
+  those repositories don’t provide – and renv then fell back to
+  installing from source.
+  ([\#2345](https://github.com/rstudio/renv/issues/2345))
+
+## renv 1.2.4
+
+CRAN release: 2026-08-03
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  with pak enabled can now handle packages hosted on a self-hosted
+  GitLab instance. renv previously handed pak remotes of the form
+  `gitlab@<host>::<group>/<project>`, which pak was unable to parse;
+  renv now translates these into pkgdepends’ own syntax,
+  `gitlab::https://<host>/<group>/<project>`. GitLab sub-directories are
+  likewise translated to pkgdepends’ `/-/<subdir>` syntax.
+  ([\#2180](https://github.com/rstudio/renv/issues/2180))
+
+- When a package fails to download, renv now reports the reason for the
+  failure, rather than a generic “failed to download” message. For
+  example, when the download destination within the renv root is not
+  writable (as can happen with a misconfigured shared cache), the error
+  now says so directly.
+  ([\#2340](https://github.com/rstudio/renv/issues/2340))
+
+- Failed package downloads are now reported quietly when a later
+  retrieval candidate succeeds – for example, when a binary package
+  fails to download, but the source fallback succeeds. If all candidates
+  fail, the download output is still emitted, and download errors are no
+  longer reported twice.
+  ([\#1727](https://github.com/rstudio/renv/issues/1727))
+
+- [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  with pak enabled now honours the requested remotes, rather than
+  installing the latest version of each package from the active
+  repositories. Previously, a call like `renv::use("generics@0.1.3")`
+  would install the current CRAN version of generics.
+  [`renv::rebuild()`](https://rstudio.github.io/renv/dev/reference/rebuild.md)
+  and
+  [`renv::repair()`](https://rstudio.github.io/renv/dev/reference/repair.md)
+  were affected in the same way.
+  ([\#2341](https://github.com/rstudio/renv/issues/2341))
+
+- [`renv::remove()`](https://rstudio.github.io/renv/dev/reference/remove.md)
+  gains a `prompt` argument, and now asks for confirmation before
+  removing packages from a library other than the project library – for
+  example, when called without an activated renv project, where the
+  target library would be the user library.
+  ([\#2331](https://github.com/rstudio/renv/issues/2331))
+
+- Removing a package record from the lockfile by setting it to `NULL`,
+  e.g. with `renv::record(list(dplyr = NULL))`, is now documented.
+  ([\#2331](https://github.com/rstudio/renv/issues/2331))
+
+- Package projects can now request that the package itself be included
+  in the lockfile, by setting `Config/renv/snapshot/include-self: TRUE`
+  in the package `DESCRIPTION` file. This can be useful when deploying a
+  Shiny application that is developed as part of a package. See
+  [`?renv::snapshot`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  for more details.
+  ([\#2285](https://github.com/rstudio/renv/issues/2285))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now detects packages referenced via
+  [`rlang::check_installed()`](https://rlang.r-lib.org/reference/is_installed.html)
+  and
+  [`rlang::is_installed()`](https://rlang.r-lib.org/reference/is_installed.html).
+  ([\#1936](https://github.com/rstudio/renv/issues/1936))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now infers the optional packages required by certain testthat
+  functions; for example, `skip_if_offline()` implies a dependency on
+  curl, and `snapshot_review()` implies dependencies on shiny and
+  diffviewer. In addition, usage of the Junit reporter is now also
+  detected in calls to `test_check()` and `test_local()`.
+  ([\#1936](https://github.com/rstudio/renv/issues/1936))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now detects a dependency on the ragg package when the `ragg_png`
+  graphics device is requested via knitr chunk options set in a
+  document’s YAML header. Previously, only calls of the form
+  `knitr::opts_chunk$set(dev = "ragg_png")` in code chunks were
+  detected. ([\#2311](https://github.com/rstudio/renv/issues/2311))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  with pak enabled no longer upgrades already-installed dependencies
+  that are only pulled in transitively – most visibly recommended
+  packages such as `cluster` or `Matrix`, which previously could be
+  rebuilt when installing an unrelated package. renv now passes
+  `upgrade = FALSE` to pak, matching renv’s own installer, while still
+  forcing a (re)install of the packages you explicitly request.
+  ([\#2329](https://github.com/rstudio/renv/issues/2329))
+
+- Internal DESCRIPTION reads that request a package by name now error
+  when that package is not installed, rather than silently falling back
+  to the DESCRIPTION in the current working directory.
+  ([\#2327](https://github.com/rstudio/renv/issues/2327))
+
+- renv now guards against corrupted cache entries that contain the wrong
+  package. Before installing a package from the cache, renv verifies
+  that the cache entry’s `DESCRIPTION` reports the expected package
+  name; if it does not (for example, due to a concurrent write race on a
+  shared cache), renv ignores the entry and reinstalls the package
+  instead of installing the wrong one.
+  [`renv::diagnostics()`](https://rstudio.github.io/renv/dev/reference/diagnostics.md)
+  also reports any such cache entries.
+  ([\#2322](https://github.com/rstudio/renv/issues/2322))
+
+- renv’s file locks now record the host and process that own them. A
+  lock held by a process that is still alive on the same machine is no
+  longer treated as orphaned, even if its timestamp is stale (for
+  example, when a large package copy onto a shared cache takes longer
+  than the lock timeout and the watchdog is not refreshing the lock).
+  This reduces the chance of a lock being stolen from a live process,
+  which could otherwise corrupt a shared cache.
+  ([\#2322](https://github.com/rstudio/renv/issues/2322))
+
+- [`renv::rehash()`](https://rstudio.github.io/renv/dev/reference/rehash.md)
+  now reminds you to run
+  [`renv::repair()`](https://rstudio.github.io/renv/dev/reference/repair.md)
+  when it moves packages within the active cache, since project
+  libraries that still link to a package’s previous cache location are
+  left with broken links. The function’s documentation has also been
+  corrected: it no longer claims that links to the old locations are
+  retained.
+
+- When
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  aborts due to a pre-flight validation failure, the error now includes
+  a summary of the problems that were detected (for example, the missing
+  packages or unsatisfied dependencies). Previously these details were
+  only printed to the console, so they could be lost when that output
+  was not visible (such as when stdout is captured).
+
+- The new
+  [`lockfile()`](https://rstudio.github.io/renv/dev/reference/lockfile.md)
+  function provides a generic entry point for creating an renv lockfile
+  from a variety of sources. For example,
+  `lockfile(from = "manifest.json")` converts a Posit Connect
+  `manifest.json` file into a lockfile. Supply `to` to also write the
+  result to disk, as in
+  `lockfile(from = "manifest.json", to = "renv.lock")`. The set of
+  supported sources may be expanded in future releases.
+  ([\#2245](https://github.com/rstudio/renv/issues/2245))
+
+- [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  gains a `description` parameter, which converts a package
+  `DESCRIPTION` (provided either as a named list of fields, or as a path
+  to a package directory or `DESCRIPTION` file) into a single lockfile
+  record, without requiring the package to be installed. This allows
+  tools like rsconnect to perform manifest-to-lockfile conversion using
+  exported renv APIs.
+  ([\#2250](https://github.com/rstudio/renv/issues/2250))
+
+- When resolving the dependencies of a pinned package version that is
+  absent from the configured repositories’ `PACKAGES` metadata and
+  cannot be found via crandb (for example, when offline, when using an
+  internal mirror that cannot reach `crandb.r-pkg.org`, or for non-CRAN
+  packages), renv now downloads the archived source tarball for that
+  version and reads its `DESCRIPTION` directly. This is authoritative
+  wherever the package itself is reachable, and the downloaded tarball
+  is reused by the subsequent retrieve step. As a last resort, if the
+  archived tarball also cannot be read, renv falls back to the latest
+  version’s dependencies and warns, since those dependencies may differ
+  from the pinned version’s and could lead to an incorrect install
+  order. ([\#2315](https://github.com/rstudio/renv/issues/2315))
+
+- Fixed a regression introduced in renv 1.2.0 where installing a package
+  from the cellar (via
+  [`install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  or [`use()`](https://rstudio.github.io/renv/dev/reference/embed.md))
+  failed to install that package’s dependencies. The graph-based
+  installer resolved cellar packages from metadata that omitted their
+  `Depends` / `Imports` / `LinkingTo` fields; renv now reads the
+  package’s `DESCRIPTION` from the cellar archive so that its
+  dependencies are discovered and installed.
+  ([\#2313](https://github.com/rstudio/renv/issues/2313))
+
+- renv now infers some “implied” dependencies that cannot be discovered
+  via static analysis because they are loaded indirectly at runtime by
+  another package. For example, dplyr lazily loads dbplyr when working
+  with a database backend, so dbplyr is now recorded when a project uses
+  both dplyr and a DBI backend (e.g. RSQLite, RPostgres, duckdb). The
+  rules are configurable via the `renv.dependencies.implied` R option;
+  set it to an empty list to disable this inference entirely.
+  ([\#2308](https://github.com/rstudio/renv/issues/2308))
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  gains a `retry` argument, controlling whether packages that fail to
+  install successfully are retried with their latest available versions.
+  This recovery was previously only offered via an interactive prompt;
+  `retry = TRUE` now enables it without prompting (useful in
+  non-interactive sessions such as CI), while `retry = FALSE` disables
+  it entirely. ([\#1893](https://github.com/rstudio/renv/issues/1893))
+
+- renv no longer treats the mere presence of a `biocViews` field in a
+  package’s `DESCRIPTION` as proof that the package came from
+  Bioconductor. Some CRAN packages declare `biocViews`, and Posit
+  Package Manager can serve Bioconductor packages from a CRAN-like “R
+  repository”; in both cases renv now uses the `Repository` field to
+  decide where a package was obtained, so such packages are recorded as
+  repository packages and restored from the repository they came from.
+  Genuine Bioconductor packages are still recognized by their
+  `Repository` stamp, including binaries served via r-universe (stamped
+  with a `https://bioc-*.r-universe.dev` URL); and when a package has no
+  `Repository` stamp at all (as for bioconductor.org binaries, or very
+  old or source-installed packages), renv trusts the `biocViews` field.
+  ([\#2128](https://github.com/rstudio/renv/issues/2128))
+
+- A new project setting, `settings$bioconductor.enabled()`, can be set
+  to `FALSE` to opt a project out of Bioconductor entirely. When
+  disabled, renv will not infer a Bioconductor source, activate
+  Bioconductor repositories, or write a Bioconductor entry into the
+  lockfile. ([\#2128](https://github.com/rstudio/renv/issues/2128))
+
+- renv’s internal DCF and properties readers now match their (ASCII)
+  regular expressions with `useBytes = TRUE`. This avoids forcing PCRE
+  into UTF mode, which could fail with “this version of PCRE is compiled
+  without UTF support” – in some environments preventing renv from even
+  loading – when R is linked against a PCRE library lacking UTF support
+  or left in a state where it believes UTF is unsupported.
+
+- `renv::install(<package>, type = "source")` once again installs from
+  source when a binary Posit Package Manager (PPM) repository is
+  configured. Previously, the dependency graph was resolved against the
+  un-transformed (binary) repository URL, so a binary package could be
+  installed even though source was requested.
+  ([\#2303](https://github.com/rstudio/renv/issues/2303))
+
+- The presence of an `rsconnect/` folder in a project is now treated as
+  a development dependency on the `rsconnect` package, rather than a
+  runtime dependency. This means `rsconnect` will no longer be
+  automatically recorded by
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  unless the project actually uses it at run time (or
+  `settings$snapshot.dev(TRUE)` is set).
+  ([\#2290](https://github.com/rstudio/renv/issues/2290))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  no longer treats a package as already installed when its namespace is
+  loaded from a path that is no longer on
+  [`.libPaths()`](https://rdrr.io/r/base/libPaths.html) (e.g. when a
+  global `~/.Rprofile` loads the package before renv activates).
+  Previously,
+  [`install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  would silently skip these packages and
+  [`snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  could not record them, leaving the project stuck.
+  ([\#2300](https://github.com/rstudio/renv/issues/2300))
+
+- On project load, renv now warns when one or more package namespaces
+  have already been loaded from a path outside the active library paths.
+  Such packages are not managed by renv and can cause
+  [`renv::status()`](https://rstudio.github.io/renv/dev/reference/status.md)
+  and
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  to report inconsistencies. The check can be disabled via the
+  `namespaces.check` config option (or the
+  `RENV_CONFIG_NAMESPACES_CHECK` environment variable).
+  ([\#2300](https://github.com/rstudio/renv/issues/2300))
+
+## renv 1.2.3
+
+CRAN release: 2026-05-16
+
+- [`renv::record()`](https://rstudio.github.io/renv/dev/reference/record.md)
+  now enriches each resolved record with the same DESCRIPTION-derived
+  fields that
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  writes (e.g. `Depends`, `Imports`, `Suggests`, `LinkingTo`,
+  `License`), instead of producing a minimal record with only `Package`,
+  `Version`, `Source`, and `Repository`. The metadata is fetched from
+  the active package repositories (and crandb, when enabled, for CRAN
+  packages) without reading the local library. Set `enrich = FALSE` to
+  opt out and keep the previous minimal-record behavior. The `Hash`
+  field is not computed for enriched records. Enriched records also
+  store `Repository` as the named form (e.g. `CRAN`) that
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  writes, rather than the contrib URL returned by
+  [`available.packages()`](https://rdrr.io/r/utils/available.packages.html),
+  so
+  [`renv::status()`](https://rstudio.github.io/renv/dev/reference/status.md)
+  no longer reports a spurious repository mismatch after a
+  version-pinned
+  [`record()`](https://rstudio.github.io/renv/dev/reference/record.md)
+  call. ([\#2294](https://github.com/rstudio/renv/issues/2294))
+
+- [`renv::vulns()`](https://rstudio.github.io/renv/dev/reference/vulns.md)
+  now returns one record per requested package, with a `vulns` field
+  that is an empty list when the package has no known vulnerabilities.
+  Previously the `vulns` field was only present for vulnerable packages.
+  ([\#2292](https://github.com/rstudio/renv/issues/2292))
+
+- Fixed a regression where
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  would re-download packages that were already installed in the user or
+  site library, instead of reusing the existing installation.
+  ([\#2288](https://github.com/rstudio/renv/issues/2288))
+
+- Fixed an issue where
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  would fail to install missing packages when `pak` was enabled and the
+  user selected the “Install the packages, then snapshot” option at the
+  prompt.
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  now forwards its `include` and `exclude` arguments to the pak backend,
+  so `install(include = missing)` reliably installs the requested
+  packages rather than falling through to a no-op project update.
+  ([\#2281](https://github.com/rstudio/renv/issues/2281))
+
+- Fixed an issue where
+  [`renv::init()`](https://rstudio.github.io/renv/dev/reference/init.md)
+  did not use pak to install missing dependencies, even when
+  `pak.enabled = TRUE`. The install path used during init now delegates
+  to pak when it is enabled.
+  ([\#2282](https://github.com/rstudio/renv/issues/2282))
+
+- Fixed an issue where
+  [`renv::hydrate()`](https://rstudio.github.io/renv/dev/reference/hydrate.md)
+  could leak the raw pak return value into its `missing` field on the
+  pak install path, instead of preserving the documented
+  `NULL`-on-success contract.
+
+- Fixed an issue where `renv::restore(clean = TRUE)` did not remove
+  unused packages when `RENV_CONFIG_PAK_ENABLED=TRUE` (or
+  `config$pak.enabled()` was otherwise set). The pak code path now
+  honors `clean = TRUE` and drops packages from the project library that
+  are not recorded in the lockfile, before delegating installs to pak.
+  ([\#2280](https://github.com/rstudio/renv/issues/2280))
+
+- New `install.keep.source` configuration option controls whether renv
+  invokes `R CMD INSTALL` with `--with-keep.source`. Defaults to `TRUE`,
+  matching existing behaviour; set to `FALSE` to install with
+  `--without-keep.source`, which can significantly reduce the serialized
+  size of functions defined by installed packages.
+  ([\#1713](https://github.com/rstudio/renv/issues/1713))
+
+- Fixed an issue where
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  could misreport packages as “built from source” when they were
+  actually pre-built binaries served from a Posit Package Manager
+  “binary” repository. The graph installer now classifies packages by
+  inspecting the downloaded archive, rather than trusting the `type`
+  passed to
+  [`available.packages()`](https://rdrr.io/r/utils/available.packages.html).
+
+- Fixed an issue where
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  could resolve dependency constraints against the wrong version’s
+  `DESCRIPTION`. When a lockfile-pinned version was not available from
+  the configured repositories (e.g. only the latest version is indexed,
+  as on `packagemanager.posit.co/cran/latest`), the graph resolver
+  substituted the latest version’s `Depends`/`Imports`/`LinkingTo`
+  fields in place of the pinned version’s, which could force spurious
+  upgrades of unrelated dependencies. The resolver now consults crandb
+  for the pinned version’s actual requirements before falling back to
+  the latest entry.
+  ([\#2278](https://github.com/rstudio/renv/issues/2278))
+
+- Fixed an issue where setting `options(pkgType = "both")` on Linux
+  could cause
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  to extract a source tarball into the library as if it were a pre-built
+  binary, skipping `R CMD INSTALL` and producing “has no ‘package.rds’
+  in Meta/” load-test failures.
+  ([\#2275](https://github.com/rstudio/renv/issues/2275))
+
+## renv 1.2.2
+
+CRAN release: 2026-04-16
+
+- Fixed an issue where
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  failed with named remotes in `DESCRIPTION`
+  (e.g. `skeleton=kevinushey/skeleton`). The lazy remote resolution was
+  not fully unwrapped, causing “object of type ‘closure’ is not
+  subsettable” errors during dependency graph resolution.
+  ([\#2272](https://github.com/rstudio/renv/issues/2272))
+
+- Fixed an issue where binary packages could be installed before their
+  dependencies during
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md),
+  causing load-test failures. Binary and source packages now participate
+  in the same dependency-ordered installation.
+  ([\#2268](https://github.com/rstudio/renv/issues/2268))
+
+## renv 1.2.1
+
+CRAN release: 2026-04-12
+
+- `RENV_PATHS_LOCKFILE` now resolves relative paths against the project
+  directory rather than the working directory. Previously, the effective
+  lockfile path could change as the working directory changed within an
+  R session. ([\#2238](https://github.com/rstudio/renv/issues/2238))
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  no longer upgrades transitive dependencies when the installed version
+  already satisfies all dependency requirements. Previously, transitive
+  dependencies were always upgraded to the latest available version,
+  even when the existing library version was compatible.
+  ([\#2232](https://github.com/rstudio/renv/issues/2232))
+
+- Fixed an issue where
+  [`renv::update()`](https://rstudio.github.io/renv/dev/reference/update.md)
+  and
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  did not handle `RemoteSubdir` correctly for Bitbucket and GitLab
+  packages. The subdirectory was not passed through during remote
+  resolution, causing DESCRIPTION lookups to fail for packages that live
+  in a repository subdirectory.
+  ([\#2229](https://github.com/rstudio/renv/issues/2229))
+
+- Fixed an issue where repository URLs from the lockfile could have
+  `/src/contrib` appended twice, producing download URLs like
+  `.../src/contrib/src/contrib/PACKAGES`.
+
+- Fixed an issue where `renv::install(..., type = "binary")` was not
+  respected during dependency graph resolution, causing renv to resolve
+  source-only versions even when binaries were requested.
+  ([\#2264](https://github.com/rstudio/renv/issues/2264),
+  [\#2266](https://github.com/rstudio/renv/issues/2266))
+
+- Fixed an infinite recursion in the JSON writer when encountering
+  `numeric_version` objects.
+
+- Packages installed from local sources can now fall back to repository
+  sources when the local source is no longer available.
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now display progress when installing binary packages.
+
+- `renv::use(repos = NULL)` now correctly resolves and installs
+  transitive dependencies from the cache. Previously, only explicitly
+  requested packages were installed.
+  ([\#2254](https://github.com/rstudio/renv/issues/2254))
+
+- The slow-dependency-discovery message during
+  [`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+  now accounts for whether an `.renvignore` file already exists, and
+  adjusts the suggested action accordingly.
+  ([\#2193](https://github.com/rstudio/renv/issues/2193),
+  [\#2261](https://github.com/rstudio/renv/issues/2261))
+
+- Fixed an error during
+  [`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  when a package from a custom repository could not be found in
+  available packages, and the lockfile used the v2 format.
+  ([\#2263](https://github.com/rstudio/renv/issues/2263))
+
+- The new `lockfile.sanitize` project setting controls whether renv
+  strips embedded credentials from repository URLs when writing the
+  lockfile. Set to `FALSE` to preserve credentials in the lockfile. See
+  [`?renv::settings`](https://rstudio.github.io/renv/dev/reference/settings.md)
+  for more details.
+  ([\#2262](https://github.com/rstudio/renv/issues/2262))
+
+- Fixed an error when calling
+  [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  multiple times in a single session.
+  ([\#2248](https://github.com/rstudio/renv/issues/2248))
+
+- Fixed an issue where GitLab packages with an empty `RemoteSubdir`
+  field caused restore and install failures.
+  ([\#2249](https://github.com/rstudio/renv/issues/2249))
+
+- Fixed an error in the install report when a package record had no
+  version, e.g. when a dependency could not be found in any configured
+  repository. ([\#2251](https://github.com/rstudio/renv/issues/2251))
+
+- Fixed an issue where `renv_record_source()` returned `"unknown"` for
+  lockfile records that had a `Repository` field but no `Source` field.
+
+- Fixed an issue where
+  [`renv::checkout()`](https://rstudio.github.io/renv/dev/reference/checkout.md)
+  could produce a broken `activate.R` script
+  (e.g. `object '..md5..' not found` on session restart) when upgrading
+  `renv` itself during checkout.
+  ([\#2257](https://github.com/rstudio/renv/issues/2257))
+
+- Fixed an issue where `renv::restore(packages = ...)` did not install
+  transitive dependencies of the requested packages.
+  ([\#2259](https://github.com/rstudio/renv/issues/2259))
+
+## renv 1.2.0
+
+CRAN release: 2026-03-25
+
+- [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now download and install packages in parallel. Package downloads are
+  batched into a single `curl --parallel` invocation, and source
+  packages are compiled concurrently (up to `install.jobs` workers,
+  default 4) using ready-queue scheduling that launches each package as
+  soon as its dependencies finish. Binary packages are installed up
+  front as they require no build-time ordering.
+
+  Requires R \>= 4.0 for full parallelism; older versions fall back to
+  sequential installation.
+
+- PPM is now enabled by default on arm64 Linux, as Posit Package Manager
+  now serves binaries for that platform.
+  ([\#2241](https://github.com/rstudio/renv/issues/2241))
+
+- New function
+  [`renv::plan()`](https://rstudio.github.io/renv/dev/reference/plan.md)
+  resolves the packages required by a project and generates a lockfile,
+  without installing any packages. This can be used to preview what
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  would install. Similarly,
+  [`renv::checkout()`](https://rstudio.github.io/renv/dev/reference/checkout.md)
+  with `actions = "snapshot"` now writes the resolved lockfile directly
+  from repository metadata, rather than requiring packages to be
+  installed first. Both functions accept a `dependencies` parameter
+  (defaulting to `"strong"`) to control which dependency types are
+  included in the recursive dependency tree.
+
+- [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  now consults the per-package `Repository` URL recorded in the lockfile
+  when resolving and downloading packages. Previously, only the global
+  repository list was used. The new `strict` parameter controls whether
+  packages with a URL-valued `Repository` field must be retrieved from
+  that exact repository (`strict = TRUE`) or merely prefer it
+  (`strict = FALSE`, the default).
+
+- Bootstrap failures during `.Rprofile` processing now emit a warning
+  instead of an error.
+
+- [`renv::embed()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  now warns when required packages are not found in the resolved
+  lockfile. Previously, dependencies missing from the project lockfile
+  were silently omitted from the generated
+  [`renv::use()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  call. ([\#2178](https://github.com/rstudio/renv/issues/2178))
+
+- [`renv::embed()`](https://rstudio.github.io/renv/dev/reference/embed.md)
+  gains support for `lockfile = NA`, which resolves package versions
+  from the active package repositories rather than from installed
+  packages or a lockfile.
+  ([\#2178](https://github.com/rstudio/renv/issues/2178))
+
+- [`renv::dependencies()`](https://rstudio.github.io/renv/dev/reference/dependencies.md)
+  now detects packages referenced via
+  `system.file(..., package = "pkg")` calls.
+  ([\#2236](https://github.com/rstudio/renv/issues/2236))
+
+- The `renv.bioconductor.version` option is now respected as a global
+  override during
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`renv::load()`](https://rstudio.github.io/renv/dev/reference/load.md).
+  Previously, the Bioconductor version recorded in the lockfile would
+  take precedence, preventing users from overriding the Bioconductor
+  version when needed.
+  ([\#2218](https://github.com/rstudio/renv/issues/2218))
+
+- renv now strips embedded credentials from repository URLs when writing
+  the lockfile. URLs of the form `https://user:token@host/path` are
+  sanitized to `https://host/path`, preventing accidental credential
+  leakage when sharing `renv.lock` files.
+  ([\#2191](https://github.com/rstudio/renv/issues/2191))
+
+- The renv watchdog is now automatically disabled in child processes
+  launched by parallel frameworks (e.g. `future::multisession`,
+  [`parallel::makePSOCKcluster()`](https://rdrr.io/r/parallel/makeCluster.html),
+  `callr`). ([\#2223](https://github.com/rstudio/renv/issues/2223))
+
+- `renv::use(repos = NULL)` now uses a cache-only install path, ensuring
+  packages are only installed from the renv cache and no external
+  sources (repositories, GitHub, etc.) are queried. Previously,
+  [`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  and
+  [`install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  could still reach external sources through internal fallback logic.
+
+- `renv::init(bioconductor = "devel")` now resolves symbolic
+  Bioconductor version names (e.g. `"devel"`, `"release"`) to their
+  numeric equivalents before writing to the lockfile. Previously, the
+  literal string `"devel"` was written, causing
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  to fail. ([\#2170](https://github.com/rstudio/renv/issues/2170))
+
+- renv gains the configuration option `renv.config.crandb.enabled`. When
+  enabled, renv will query the [crandb](https://github.com/r-hub/crandb)
+  service to find the newest version of a package compatible with the
+  current version of R. This can be useful when using an older version
+  of R, where the latest version of a package on CRAN requires a newer R
+  version. ([\#1735](https://github.com/rstudio/renv/issues/1735))
+
+## renv 1.1.8
+
+CRAN release: 2026-03-05
+
+- Update to conform with changes to the R API.
+
+## renv 1.1.7
+
+CRAN release: 2026-01-27
+
+- Fixed an issue where `.renvignore` files were not read when the
+  project root was the filesystem root `/`.
+  ([\#2203](https://github.com/rstudio/renv/issues/2203))
+
 - Fixed an issue where `renv` would incorrectly warn about the version
   of `renv` being used on project load.
   ([\#2207](https://github.com/rstudio/renv/issues/2207))
+
+- The renv version mismatch warning is now suppressed during bootstrap
+  when `RENV_CONFIG_STARTUP_QUIET=TRUE` or
+  `RENV_CONFIG_SYNCHRONIZED_CHECK=FALSE` is set.
+  ([\#2214](https://github.com/rstudio/renv/issues/2214))
+
+- Fixed an issue where `RENV_CONFIG_REPOS_OVERRIDE` with multiple named
+  repositories (e.g., `NAME1=URL1;NAME2=URL2`) was not properly decoded
+  by the configuration system, causing functions like
+  [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+  and
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  to not use the specified repositories.
+  ([\#2209](https://github.com/rstudio/renv/issues/2209))
 
 ## renv 1.1.6
 
@@ -2689,8 +4424,8 @@ CRAN release: 2020-02-10
   [`renv::install()`](https://rstudio.github.io/renv/dev/reference/install.md)
   will now also have `Github*` fields added, in addition to the default
   `Remote*` fields. This should help fix issues when attempting to
-  deploy projects to RStudio Connect requiring packages installed by
-  renv. ([\#397](https://github.com/rstudio/renv/issues/397))
+  deploy projects to Posit Connect requiring packages installed by renv.
+  ([\#397](https://github.com/rstudio/renv/issues/397))
 
 - renv now prefers using a RemoteType field (if any) when attempting to
   determine a package’s source.

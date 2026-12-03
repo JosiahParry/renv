@@ -25,7 +25,7 @@
 <url><loc>https://rstudio.github.io/renv/dev/reference/diagnostics.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/embed.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/equip.html</loc></url>
-<url><loc>https://rstudio.github.io/renv/dev/reference/graph.html</loc></url>
+<url><loc>https://rstudio.github.io/renv/dev/reference/graphviz.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/history.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/hydrate.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/imbue.html</loc></url>
@@ -34,12 +34,13 @@
 <url><loc>https://rstudio.github.io/renv/dev/reference/install.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/isolate.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/load.html</loc></url>
-<url><loc>https://rstudio.github.io/renv/dev/reference/lockfile-api.html</loc></url>
+<url><loc>https://rstudio.github.io/renv/dev/reference/lockfile.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/lockfile_validate.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/lockfiles.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/migrate.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/modify.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/paths.html</loc></url>
+<url><loc>https://rstudio.github.io/renv/dev/reference/plan.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/project.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/purge.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/rebuild.html</loc></url>
@@ -49,7 +50,6 @@
 <url><loc>https://rstudio.github.io/renv/dev/reference/remote.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/remove.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/renv-package.html</loc></url>
-<url><loc>https://rstudio.github.io/renv/dev/reference/renv_lockfile_from_manifest.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/repair.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/restore.html</loc></url>
 <url><loc>https://rstudio.github.io/renv/dev/reference/retrieve.html</loc></url>

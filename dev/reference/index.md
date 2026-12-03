@@ -64,6 +64,8 @@ bulk of day-to-day renv usage.
   [`lockfile_write()`](https://rstudio.github.io/renv/dev/reference/lockfiles.md)
   [`lockfile_modify()`](https://rstudio.github.io/renv/dev/reference/lockfiles.md)
   : Lockfiles
+- [`lockfile()`](https://rstudio.github.io/renv/dev/reference/lockfile.md)
+  : Create a lockfile
 - [`lockfile_validate()`](https://rstudio.github.io/renv/dev/reference/lockfile_validate.md)
   : Validate an renv lockfile against a schema
 - [`record()`](https://rstudio.github.io/renv/dev/reference/record.md) :
@@ -105,6 +107,12 @@ bulk of day-to-day renv usage.
 
 - [`diagnostics()`](https://rstudio.github.io/renv/dev/reference/diagnostics.md)
   : Print a diagnostics report
+
+- [`equip()`](https://rstudio.github.io/renv/dev/reference/equip.md) :
+  Install a build toolchain
+
+- [`plan()`](https://rstudio.github.io/renv/dev/reference/plan.md) :
+  Plan package installations
 
 - [`refresh()`](https://rstudio.github.io/renv/dev/reference/refresh.md)
   : Refresh the local cache of available packages

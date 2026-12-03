@@ -44,17 +44,25 @@ install(
 
   - `pkg@version`: install specified version of `pkg` from CRAN.
 
-  - `username/repo`: install package from GitHub
+  - `username/repo`: install package from GitHub.
+
+  - `username/repo@ref`: install from a specific git ref (branch, tag,
+    or SHA).
+
+  - `username/repo:subdir`: install from a subdirectory of a GitHub
+    repo.
 
   - `bioc::pkg`: install `pkg` from Bioconductor.
 
   See <https://remotes.r-lib.org/articles/dependencies.html> and the
   examples below for more details.
 
-  renv deviates from the remotes spec in one important way:
-  subdirectories are separated from the main repository specification
-  with a `:`, not `/`. So to install from the `subdir` subdirectory of
-  GitHub package `username/repo` you'd use `"username/repo:subdir`.
+  Note that renv deviates from the remotes spec in one important way:
+  subdirectories are separated from the repository specification with a
+  `:` rather than `/`. For example, to install from the `subdir`
+  subdirectory of GitHub package `username/repo`, you would use:
+
+      renv::install("username/repo:subdir")
 
 - ...:
 
@@ -72,7 +80,12 @@ install(
 
   Packages which should not be installed. `exclude` is useful when using
   `renv::install()` to install all dependencies in a project, except for
-  a specific set of packages.
+  a specific set of packages. An excluded package is also left out when
+  it is an optional dependency of a package being installed, e.g. a
+  package in `Suggests` that the `dependencies` argument would otherwise
+  install. A package which is required by a package being installed (in
+  its `Depends`, `Imports` or `LinkingTo`) is installed even when it is
+  excluded.
 
 - library:
 
@@ -156,6 +169,15 @@ of the `DESCRIPTION` file (if present). This allows you to specify
 places to install a package other than the latest version from CRAN. See
 <https://remotes.r-lib.org/articles/dependencies.html> for details.
 
+Remotes can optionally be prefixed with a package name and `=`, to
+explicitly associate a package name with a remote specification. For
+example:
+
+    Remotes: mypkg=user/repo
+
+This is most useful when the package name cannot be inferred from the
+remote (e.g. when the repository name differs from the package name).
+
 ## Bioconductor
 
 Packages from Bioconductor can be installed by using the `bioc::`
@@ -165,10 +187,9 @@ prefix. For example,
 
 will install the latest-available version of Biobase from Bioconductor.
 
-renv depends on BiocManager (or, for older versions of R, BiocInstaller)
-for the installation of packages from Bioconductor. If these packages
-are not available, renv will attempt to automatically install them
-before fulfilling the installation request.
+renv depends on BiocManager for the installation of packages from
+Bioconductor. If BiocManager is not available, renv will attempt to
+automatically install it before fulfilling the installation request.
 
 ## Examples
 
@@ -190,6 +211,9 @@ renv::install("eddelbuettel/digest@df55b00bff33e945246eff2586717452e635032f")
 # install a package from Bioconductor
 # (note: requires the BiocManager package)
 renv::install("bioc::Biobase")
+
+# install a package from a subdirectory of a GitHub repo
+renv::install("username/repo:subdir")
 
 # install a package, specifying path explicitly
 renv::install("~/path/to/package")

@@ -95,6 +95,20 @@ to `"api.bitbucket.org/2.0"`.
 The method to use when attempting to copy directories. See **Copy
 Methods** for more information. Defaults to `"auto"`.
 
+### renv.config.crandb.enabled
+
+Use the [crandb](https://github.com/r-hub/crandb) service when looking
+up packages from CRAN which are not available in the configured
+repositories? When enabled, renv will query the crandb API to find the
+latest version of a package compatible with the current version of R.
+This can be useful when an older version of R is being used, and the
+latest version of a package on CRAN requires a newer version of R.
+Disabled by default. Explicitly setting this to `FALSE` also keeps renv
+from asking crandb for the dependencies of package versions which are no
+longer available from the configured repositories during install and
+restore; renv reads those from the repository's archive instead.
+Defaults to `FALSE`.
+
 ### renv.config.connect.timeout
 
 The amount of time to spend (in seconds) when attempting to download a
@@ -210,6 +224,15 @@ package installation. Because building packages before installation may
 require packages within 'Suggests' to be available, this option is not
 enabled by default. Defaults to `FALSE`.
 
+### renv.config.install.keep.source
+
+Should `R CMD INSTALL` be invoked with `--with-keep.source` when
+installing packages from source? When `TRUE` (the default), renv
+preserves source references on installed functions, which can be useful
+for debugging. Set to `FALSE` to install packages with
+`--without-keep.source`; this can significantly reduce the serialized
+size of functions defined by installed packages. Defaults to `TRUE`.
+
 ### renv.config.install.remotes
 
 Should renv read a package's `Remotes:` field when determining how
@@ -236,6 +259,31 @@ if all packages were successfully downloaded and installed. This can be
 useful if you'd like to avoid mutating your project library if
 installation of one or more packages fails. Defaults to `TRUE`.
 
+### renv.config.install.jobs
+
+The number of packages to install concurrently during
+[`install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+and
+[`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md).
+On R \>= 4.0, source builds and binary installs are limited separately,
+so up to this many of each can run at once as their dependencies become
+ready. Setting this to `1L` builds one package at a time, but binary
+packages are still installed while a build is running. Defaults to `4L`.
+
+### renv.config.install.timeout
+
+The maximum time, in seconds, that a single package may take to install
+during
+[`install()`](https://rstudio.github.io/renv/dev/reference/install.md)
+and
+[`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md).
+A package that exceeds this limit is reported as having failed to
+install, and its worker process is terminated; other packages are
+unaffected. By default there is no limit, as large packages can
+legitimately take hours to build from source on slower machines. renv
+detects worker processes that exit unexpectedly without relying on this
+setting. Defaults to `NULL`.
+
 ### renv.config.install.verbose
 
 Be verbose when installing R packages from sources? When `TRUE`, renv
@@ -257,10 +305,28 @@ manually remove a stale lock you can do so via
 DEPRECATED: MRAN is no longer maintained by Microsoft. Defaults to
 `FALSE`.
 
+### renv.config.namespaces.check
+
+Check, on project load, whether any namespaces have already been loaded
+from a path outside the project's active library paths? Packages loaded
+before renv activates are not managed by renv and can cause
+[`renv::status()`](https://rstudio.github.io/renv/dev/reference/status.md)
+and
+[`renv::snapshot()`](https://rstudio.github.io/renv/dev/reference/snapshot.md)
+to report inconsistencies. When enabled, renv emits a warning listing
+the offending packages and the paths they were loaded from. Defaults to
+`TRUE`.
+
 ### renv.config.pak.enabled
 
-Use the [pak](https://pak.r-lib.org/) package to install packages?
-Defaults to `FALSE`.
+Use the [pak](https://pak.r-lib.org/) package to install packages? If
+`pak` is itself recorded in the lockfile,
+[`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+will install and use that version of `pak` when possible. The renv cache
+is still used:
+[`restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+installs the packages it finds in the cache without `pak`, and the
+packages `pak` installs are added to the cache. Defaults to `FALSE`.
 
 ### renv.config.ppm.enabled
 
@@ -362,7 +428,9 @@ Be quiet during startup? When set, renv will not display the typical
 ### renv.config.synchronized.check
 
 Check that the project library is synchronized with the lockfile on
-load? Defaults to `TRUE`.
+load? By default, the check runs only in interactive sessions. Set this
+option to `TRUE` to run it in non-interactive sessions as well. Defaults
+to `NULL`.
 
 ### renv.config.sysreqs.check
 
@@ -419,13 +487,13 @@ method as appropriate.
 
 The following methods are supported:
 
-|            |                                                                               |
-|------------|-------------------------------------------------------------------------------|
-| `auto`     | Use `robocopy` on Windows, and `cp` on Unix-alikes.                           |
-| `R`        | Use R's built-in [`file.copy()`](https://rdrr.io/r/base/files.html) function. |
-| `cp`       | Use `cp` to copy files.                                                       |
-| `robocopy` | Use `robocopy` to copy files. (Only available on Windows.)                    |
-| `rsync`    | Use `rsync` to copy files.                                                    |
+|  |  |
+|----|----|
+| `auto` | Use `robocopy` on Windows, and `cp` on Unix-alikes. |
+| `R` | Use R's built-in [`file.copy()`](https://rdrr.io/r/base/files.html) function. |
+| `cp` | Use `cp` to copy files. |
+| `robocopy` | Use `robocopy` to copy files. (Only available on Windows.) |
+| `rsync` | Use `rsync` to copy files. |
 
 You can also provide a custom copy method if required; e.g.
 
@@ -433,11 +501,46 @@ You can also provide a custom copy method if required; e.g.
       # copy a file from 'src' to 'dst'
     })
 
+On R \>= 4.0, binary packages are installed by separate R processes,
+which may also call a custom copy method. Such functions should
+therefore not rely on objects defined in the global environment.
+
 Note that renv will always first attempt to copy a directory first to a
 temporary path within the target folder, and then rename that temporary
 path to the final target destination. This helps avoid issues where a
 failed attempt to copy a directory could leave a half-copied directory
 behind in the final location.
+
+## Locks
+
+When renv updates state that is shared between R sessions, such as the
+package cache, it holds a lock so that other sessions wait until it's
+done. A session that wants a lock treats it as abandoned once the lock
+is older than the `renv.lock.timeout` option (60 seconds by default), or
+60 times that if the session holding it is still running on the same
+machine.
+
+Most of these locks are held only briefly. Two are held for longer:
+
+- The lock a session holds while it queries package repositories. Other
+  sessions that want the same answer wait for it, so that sessions
+  started together don't each make the same queries. If this lock is
+  taken over while it is still in use, the only cost is that the queries
+  are made twice.
+
+- The lock taken when the `locking.enabled` configuration option is set,
+  which is held for as long as a function such as
+  [`renv::restore()`](https://rstudio.github.io/renv/dev/reference/restore.md)
+  runs. While renv installs packages, it keeps marking the locks it
+  holds as in use, so they aren't treated as abandoned. It doesn't do
+  that during other work, such as downloading packages or taking a
+  snapshot, or while pak installs packages (the `pak.enabled`
+  configuration option). If that work takes long enough, another session
+  can take over the lock while it is still in use: after an hour if it
+  is on the same machine, and after a minute if it is on another machine
+  sharing the project. A session that takes a lock from a process still
+  running on the same machine prints a message saying so. If this could
+  happen in your setup, raise the `renv.lock.timeout` option.
 
 ## Project-local settings
 
@@ -449,6 +552,7 @@ be used.
 ## Examples
 
 ``` r
+
 # disable automatic snapshots
 options(renv.config.auto.snapshot = FALSE)
 

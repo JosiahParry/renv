@@ -13,6 +13,20 @@ Settings are automatically persisted across project sessions by writing
 to `renv/settings.json`. You can also edit this file by hand, but you'll
 need to restart the session for those changes to take effect.
 
+### `bioconductor.enabled`
+
+Should renv use Bioconductor with this project? When enabled (the
+default), renv will infer that packages tagged with a `biocViews` field
+(and stamped with Bioconductor provenance) come from Bioconductor,
+activate the Bioconductor repositories when required, and record the
+Bioconductor release in the lockfile. Set this to `FALSE` for projects
+that should be treated as repository-only – for example, when all
+packages (including any that happen to carry a `biocViews` field) are
+served from a single CRAN-like repository such as a Posit Package
+Manager "R repository". When disabled, renv will never infer a
+Bioconductor source, activate Bioconductor repositories, or write a
+Bioconductor entry into the lockfile.
+
 ### `bioconductor.version`
 
 The Bioconductor version to be used with this project. Use this if you'd
@@ -31,6 +45,16 @@ install that package (e.g. sources or binaries for that package are not
 publicly available, or you have been unable to orchestrate the
 pre-requisites for installing some packages from source on your
 machine).
+
+### `lockfile.sanitize`
+
+Should renv sanitize repository URLs when writing the lockfile? When
+`TRUE`, embedded credentials are stripped from URLs (e.g.
+`https://user:token@host/path` becomes `https://host/path`) to prevent
+accidental credential leakage. Set this to `FALSE` if your repository
+URLs contain credentials required for
+[restore](https://rstudio.github.io/renv/dev/reference/restore.md) to
+function correctly.
 
 ### `ignored.packages`
 
@@ -151,6 +175,7 @@ appropriate startup profile, e.g. `~/.Rprofile` or similar.
 ## Examples
 
 ``` r
+
 if (FALSE) { # \dontrun{
 
 # view currently-ignored packaged

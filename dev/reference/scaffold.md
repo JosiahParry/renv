@@ -17,7 +17,7 @@ Create the renv project infrastructure. This will:
   `R CMD build` to ignore the renv infrastructure,
 
 - Write a (bare)
-  [lockfile](https://rstudio.github.io/renv/dev/reference/lockfile-api.md),
+  [lockfile](https://rstudio.github.io/renv/dev/reference/lockfile.md),
   `renv.lock`.
 
 ## Usage
@@ -58,6 +58,7 @@ scaffold(
 ## Examples
 
 ``` r
+
 if (FALSE) { # \dontrun{
 # create scaffolding with 'devtools' ignored
 renv::scaffold(settings = list(ignored.packages = "devtools"))
